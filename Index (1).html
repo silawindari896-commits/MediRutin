@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MediRutin" />
+  <title>MediRutin - Pengingat Obat Rutin, Cek Berkala & Antrian Farmasi</title>
+  <script>
+    const manifestData = {
+      name: "MediRutin - Pengingat Obat Rutin",
+      short_name: "MediRutin",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#f0fdfa",
+      theme_color: "#0d9488",
+      icons: [{
+        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230d9488'/><text y='.9em' font-size='65' x='16'>💊</text></svg>",
+        sizes: "192x192",
+        type: "image/svg+xml"
+      }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+    const manifestURL = URL.createObjectURL(manifestBlob);
+    document.write(`<link rel="manifest" href="${manifestURL}">`);
+  </script>
+  <style>
+    :root {
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-light: #ccfbf1;
+      --bg: #f0fdfa;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --border: #e2e8f0;
+    }
+
+    body.dark-mode {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary-light: #134e4a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: #cbd5e1; display: flex; justify-content: center; min-height: 100vh; }
+
+    .app-shell {
+      width: 100%; max-width: 440px; background: var(--bg); min-height: 100vh;
+      display: flex; flex-direction: column; position: relative;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.18); transition: background 0.25s, color 0.25s;
+    }
+
+    .login-screen {
+      padding: 28px 22px; display: flex; flex-direction: column; justify-content: center;
+      min-height: 100vh; background: var(--bg);
+    }
+    .brand-logo { text-align: center; margin-bottom: 22px; }
+    .brand-icon {
+      width: 68px; height: 68px; background: var(--primary); color: white;
+      border-radius: 20px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 32px; margin-bottom: 10px; box-shadow: 0 8px 20px rgba(13,148,136,0.3);
+    }
+    .brand-logo h1 { color: var(--text); font-size: 26px; font-weight: 800; }
+    .brand-logo p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+    .card {
+      background: var(--card); border-radius: 16px; padding: 16px;
+      border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+      margin-bottom: 12px;
+    }
+
+    .form-group { margin-bottom: 13px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 11px 13px; border: 1.5px solid var(--border);
+      background: var(--card); color: var(--text);
+      border-radius: 10px; font-size: 14px; outline: none; transition: 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 11px;
+      font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-biometric {
+      background: linear-gradient(135deg, #0f172a, #1e293b); color: white;
+      border: 1.5px solid var(--primary); margin-top: 10px;
+    }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-outline { background: var(--card); border: 1.5px solid var(--border); color: var(--text); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .bio-scanner-box {
+      text-align: center; padding: 16px; border-radius: 14px;
+      background: rgba(13, 148, 136, 0.08); border: 1.5px dashed var(--primary);
+      margin-bottom: 14px; display: none;
+    }
+    .fingerprint-ring {
+      width: 64px; height: 64px; border-radius: 50%; background: var(--primary-light);
+      color: var(--primary); display: inline-flex; align-items: center; justify-content: center;
+      font-size: 32px; margin-bottom: 8px; animation: pulseBio 1.4s infinite;
+    }
+    @keyframes pulseBio {
+      0% { box-shadow: 0 0 0 0 rgba(13,148,136,0.5); }
+      70% { box-shadow: 0 0 0 14px rgba(13,148,136,0); }
+      100% { box-shadow: 0 0 0 0 rgba(13,148,136,0); }
+    }
+
+    .header {
+      background: var(--primary); color: white; padding: 18px 18px 20px;
+      border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .patient-badge {
+      background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px;
+      font-size: 11px; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px;
+    }
+    .header h2 { font-size: 19px; font-weight: 700; }
+    .header .email-sub { font-size: 11.5px; opacity: 0.92; }
+    .live-clock-box {
+      text-align: right; background: rgba(0,0,0,0.2); padding: 8px 11px; border-radius: 12px;
+    }
+    .live-clock { font-size: 17px; font-weight: 800; letter-spacing: 0.5px; }
+    .live-date { font-size: 10px; opacity: 0.9; }
+
+    .audio-control-bar {
+      margin-top: 12px; background: rgba(255,255,255,0.16); padding: 8px 11px;
+      border-radius: 10px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; gap: 6px;
+    }
+    .audio-control-bar button {
+      background: white; color: var(--primary-dark); border: none; padding: 5px 9px;
+      border-radius: 8px; font-weight: 700; font-size: 11px; cursor: pointer; white-space: nowrap;
+    }
+
+    .content { padding: 14px 14px 92px; flex: 1; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .alert-banner {
+      background: var(--danger-bg); border: 1px solid #fca5a5; color: var(--danger);
+      padding: 11px 13px; border-radius: 12px; font-size: 12px; margin-bottom: 12px;
+      display: none;
+    }
+    .alert-banner strong { display: block; margin-bottom: 2px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat-box { background: var(--card); padding: 11px 6px; border-radius: 12px; text-align: center; border: 1px solid var(--border); }
+    .stat-box .num { font-size: 19px; font-weight: 800; color: var(--primary); }
+    .stat-box .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .section-title { font-size: 14px; font-weight: 800; color: var(--text); margin: 10px 0 8px; display: flex; justify-content: space-between; align-items: center; }
+
+    .med-item {
+      background: var(--card); border-radius: 14px; padding: 13px; border: 1px solid var(--border);
+      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .med-item.overdue { border: 1.5px solid var(--danger); background: rgba(220,38,38,0.06); }
+    .med-time {
+      background: var(--primary-light); color: var(--primary-dark); font-weight: 800;
+      padding: 6px 9px; border-radius: 10px; font-size: 13px; text-align: center; min-width: 60px;
+    }
+    body.dark-mode .med-time { color: #5eead4; }
+    .med-item.overdue .med-time { background: var(--danger-bg); color: var(--danger); }
+    .med-info { flex: 1; padding: 0 11px; }
+    .med-info h4 { font-size: 14.5px; color: var(--text); }
+    .med-info p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .badge { padding: 4px 8px; border-radius: 20px; font-size: 10.5px; font-weight: 700; display: inline-block; }
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning); }
+    .badge-neutral { background: rgba(100,116,139,0.14); color: var(--muted); }
+
+    .checkup-table {
+      width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 6px;
+    }
+    .checkup-table th {
+      background: var(--primary-light); color: var(--primary-dark);
+      padding: 8px 6px; text-align: left; font-weight: 800; border-bottom: 1.5px solid var(--border);
+    }
+    body.dark-mode .checkup-table th { color: #5eead4; }
+    .checkup-table td {
+      padding: 9px 6px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle;
+    }
+    .checkup-table tr:last-child td { border-bottom: none; }
+
+    .queue-ticket {
+      background: linear-gradient(135deg, #0d9488, #0f766e);
+      color: white; border-radius: 16px; padding: 16px; margin-bottom: 12px;
+      position: relative; overflow: hidden;
+    }
+    .queue-number {
+      font-size: 32px; font-weight: 900; letter-spacing: 1px; margin: 4px 0;
+    }
+    .queue-meta {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: rgba(0,0,0,0.18); padding: 10px; border-radius: 10px;
+      font-size: 11.5px; margin-top: 10px;
+    }
+
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid var(--border); gap: 10px;
+    }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .setting-text h5 { font-size: 13.5px; color: var(--text); font-weight: 700; }
+    .setting-text p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0; background-color: #cbd5e1;
+      transition: .3s; border-radius: 34px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+      background-color: white; transition: .3s; border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; width: 100%; max-width: 440px;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(6, 1fr); padding: 7px 0 9px; z-index: 50;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); font-size: 9.5px;
+      font-weight: 600; display: flex; flex-direction: column; align-items: center;
+      gap: 3px; cursor: pointer;
+    }
+    .nav-item.active { color: var(--primary); font-weight: 800; }
+    .nav-item span.ico { font-size: 16px; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.86);
+      display: none; align-items: center; justify-content: center; padding: 18px; z-index: 999;
+    }
+    .modal-card {
+      background: var(--card); width: 100%; max-width: 380px; border-radius: 22px;
+      padding: 22px 18px; text-align: center; border: 3px solid var(--danger);
+      animation: shake 0.4s infinite alternate;
+    }
+    @keyframes shake { from { transform: translateY(0px); } to { transform: translateY(-4px); } }
+    .alarm-pulse {
+      width: 64px; height: 64px; background: var(--danger); color: white;
+      border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 30px; margin-bottom: 10px; box-shadow: 0 0 0 10px rgba(220,38,38,0.2);
+    }
+    .late-pill {
+      background: var(--danger-bg); color: var(--danger); font-weight: 800;
+      font-size: 12px; padding: 6px 13px; border-radius: 20px; display: inline-block; margin: 8px 0 12px;
+    }
+    .modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- SCREEN 1: LOGIN GMAIL + BIOMETRIK -->
+  <div id="loginScreen" class="login-screen">
+    <div class="brand-logo">
+      <div class="brand-icon">💊</div>
+      <h1>MediRutin</h1>
+      <p>Pengingat Obat Rutin, Cek Berkala & Antrian Farmasi</p>
+    </div>
+
+    <div id="biometricQuickBox" class="bio-scanner-box">
+      <div class="fingerprint-ring">👆</div>
+      <h4 style="color:var(--text); font-size:15px;">Login Cepat Biometrik Aktif</h4>
+      <p id="bioSavedUserLabel" style="font-size:12px; color:var(--muted); margin:4px 0 12px;"></p>
+      <button type="button" class="btn btn-biometric" onclick="authenticateBiometric()">
+        🔐 Masuk dengan Sidik Jari / Face ID
+      </button>
+    </div>
+
+    <div class="card">
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Nama Lengkap Pasien</label>
+          <input type="text" id="inputPatientName" placeholder="Contoh: Budi Santoso" required />
+        </div>
+        <div class="form-group">
+          <label>Akun Gmail Pasien</label>
+          <input type="email" id="inputPatientEmail" placeholder="contoh.pasien@gmail.com" required />
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+          <input type="checkbox" id="enableBioOnRegister" checked style="width:16px; height:16px; accent-color:var(--primary);" />
+          <label for="enableBioOnRegister" style="font-size:12px; color:var(--text); cursor:pointer;">
+            Simpan akses cepat Biometrik (Sidik Jari / Face ID)
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary">Masuk</button>
+      </form>
+    </div>
+    <p style="text-align:center; font-size:11.5px; color:var(--muted);">
+      Akun baru otomatis memulai dengan riwayat & jadwal yang bersih.
+    </p>
+  </div>
+
+  <!-- SCREEN 2: MAIN APP -->
+  <div id="mainApp" style="display:none;">
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <span class="patient-badge" id="bioHeaderBadge">🛡️ Akun Pasien Terverifikasi</span>
+          <h2 id="displayPatientName">-</h2>
+          <div class="email-sub" id="displayPatientEmail">-</div>
+        </div>
+        <div class="live-clock-box">
+          <div class="live-clock" id="liveClock">00:00:00</div>
+          <div class="live-date" id="liveDate">-</div>
+        </div>
+      </div>
+      <div class="audio-control-bar">
+        <span id="audioStatusLabel">🔔 Alarm Pengingat: Aktif</span>
+        <div style="display:flex; gap:5px;">
+          <button type="button" onclick="testAlarmRing()">Nyalakan / Tes Alarm</button>
+          <button type="button" onclick="requestNotifPermission()">Izin Notif</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div id="overdueBanner" class="alert-banner" style="background:#7f1d1d; color:white; border-color:#991b1b;">
+        <strong>🚨 PERINGATAN OBAT TERLEWAT / TERLAMBAT!</strong>
+        <span id="overdueBannerText"></span>
+      </div>
+
+      <div id="refillBanner" class="alert-banner">
+        <strong>⚠️ Peringatan Stok Obat Rutin Menipis!</strong>
+        <span id="refillBannerText"></span>
+      </div>
+
+      <!-- TAB 1: JADWAL OBAT & CEK BERKALA SENIN - SABTU -->
+      <div id="tab-jadwal" class="tab-pane active">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="num" id="statTaken">0</div>
+            <div class="lbl">Diminum</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" style="color:var(--danger)" id="statMissed">0</div>
+            <div class="lbl">Tidak Diminum</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" style="color:var(--warning)" id="statPending">0</div>
+            <div class="lbl">Menunggu</div>
+          </div>
+        </div>
+
+        <div class="section-title">
+          <span>Jadwal Minum Obat Hari Ini</span>
+          <button type="button" onclick="switchTab('tambah', document.querySelectorAll('.nav-item')[1])" style="background:var(--primary); color:white; border:none; padding:5px 10px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">+ Obat Rutin</button>
+        </div>
+        <div id="todayScheduleList"></div>
+
+        <!-- JADWAL CEK BERKALA RAPIH SENIN - SABTU -->
+        <div class="card" style="margin-top:14px;">
+          <div class="section-title" style="margin-top:0;">
+            <span>🩺 Jadwal Cek Berkala (Senin – Sabtu)</span>
+            <button type="button" onclick="toggleCheckupForm()" style="background:var(--primary-light); color:var(--primary-dark); border:none; padding:4px 9px; border-radius:7px; font-size:11px; font-weight:700; cursor:pointer;">+ Atur Jadwal</button>
+          </div>
+
+          <form id="checkupForm" style="display:none; background:var(--bg); padding:12px; border-radius:12px; margin-bottom:10px; border:1px solid var(--border);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>Hari (Senin - Sabtu)</label>
+                <select id="chkDay" required>
+                  <option value="Senin">Senin</option>
+                  <option value="Selasa">Selasa</option>
+                  <option value="Rabu">Rabu</option>
+                  <option value="Kamis">Kamis</option>
+                  <option value="Jumat">Jumat</option>
+                  <option value="Sabtu">Sabtu</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>Poli / Jenis Cek</label>
+                <input type="text" id="chkService" placeholder="Poli Penyakit Dalam" required />
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>Jam Kehadiran</label>
+                <input type="time" id="chkStartTime" value="08:00" required />
+              </div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>Estimasi Jam Selesai</label>
+                <input type="time" id="chkEndTime" value="10:30" required />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:10px;">
+              <label>Dokter / Lokasi Faskes</label>
+              <input type="text" id="chkDoctor" placeholder="dr. Hendra, Sp.PD • RSUD / Klinik" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="padding:9px; font-size:12.5px;">Simpan Jadwal Cek Berkala</button>
+          </form>
+
+          <div style="overflow-x:auto;">
+            <table class="checkup-table">
+              <thead>
+                <tr>
+                  <th>Hari</th>
+                  <th>Layanan & Dokter</th>
+                  <th>Hadir – Selesai</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="checkupTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: TAMBAH OBAT RUTIN -->
+      <div id="tab-tambah" class="tab-pane">
+        <div class="card">
+          <div class="section-title" style="margin-top:0;">➕ Tambah Jadwal Obat Rutin</div>
+          <form id="addMedForm">
+            <div class="form-group">
+              <label>Nama Obat Rutin</label>
+              <input type="text" id="medName" placeholder="Contoh: Amlodipine 5mg" required />
+            </div>
+            <div class="form-group">
+              <label>Dosis & Aturan Pakai</label>
+              <input type="text" id="medDose" placeholder="Contoh: 1 Tablet sesudah makan" required />
+            </div>
+            <div class="form-group">
+              <label>Kategori Terapi Rutin</label>
+              <select id="medCategory">
+                <option value="Obat Rutin Harian (Kronis)">Obat Rutin Harian (Kronis)</option>
+                <option value="Obat Rutin Mingguan">Obat Rutin Mingguan</option>
+                <option value="Suplemen Terapi Rutin">Suplemen Terapi Rutin</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Jam Minum Obat (Sesuai Jam Asli)</label>
+              <input type="time" id="medTime" required />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div class="form-group">
+                <label>Stok Awal (Unit)</label>
+                <input type="number" id="medStock" min="1" value="15" required />
+              </div>
+              <div class="form-group">
+                <label>Batas Min. Syarat Refill</label>
+                <input type="number" id="medMinRefill" min="1" max="15" value="5" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Simpan Jadwal Obat Rutin</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 3: ANTRIAN PENGAMBILAN OBAT (FARMASI) -->
+      <div id="tab-antrian" class="tab-pane">
+        <div class="section-title"><span>🎫 Pendaftaran Antrian Pengambilan Obat</span></div>
+
+        <div id="activeQueueCard"></div>
+
+        <div class="card">
+          <h4 style="font-size:13.5px; color:var(--text); margin-bottom:10px;">Ambil Nomor Antrian Farmasi / Apotek</h4>
+          <form id="queueForm">
+            <div class="form-group">
+              <label>Nama Pasien Pengambil Obat</label>
+              <input type="text" id="qPatientName" readonly />
+            </div>
+            <div class="form-group">
+              <label>Lokasi Faskes / Apotek Tujuan</label>
+              <select id="qPharmacy" required>
+                <option value="Instalasi Farmasi Rawat Jalan - Loket 1 (Obat Kronis/PRB)">Instalasi Farmasi Rawat Jalan - Loket 1 (Obat Kronis)</option>
+                <option value="Apotek Puskesmas / Klinik Pratama">Apotek Puskesmas / Klinik Pratama</option>
+                <option value="Apotek Mitra BPJS / Kimia Farma">Apotek Mitra BPJS / Kimia Farma</option>
+              </select>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div class="form-group">
+                <label>Tanggal Pengambilan</label>
+                <input type="date" id="qDate" required />
+              </div>
+              <div class="form-group">
+                <label>Sesi Jam Kedatangan</label>
+                <select id="qSlot" required>
+                  <option value="08:00 - 09:30 WIB">Pagi (08:00 - 09:30)</option>
+                  <option value="09:30 - 11:00 WIB">Siang 1 (09:30 - 11:00)</option>
+                  <option value="13:00 - 14:30 WIB">Siang 2 (13:00 - 14:30)</option>
+                  <option value="16:00 - 17:30 WIB">Sore (16:00 - 17:30)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Jenis Resep / Daftar Obat yang Diambil</label>
+              <input type="text" id="qMedsNote" placeholder="Contoh: Resep Rutin Bulanan (Amlodipine & Metformin)" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Daftar Antrian Pengambilan Obat</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 4: GUDANG OBAT RUTIN & REFILL -->
+      <div id="tab-gudang" class="tab-pane">
+        <div class="section-title">
+          <span>📦 Gudang Obat Rutin Pasien</span>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+          Syarat Refill: Tombol isi ulang hanya aktif jika stok tersisa &le; batas minimal (kuantitas refill: 10 - 30 unit).
+        </p>
+        <div id="warehouseList"></div>
+      </div>
+
+      <!-- TAB 5: RIWAYAT KEPATUHAN -->
+      <div id="tab-riwayat" class="tab-pane">
+        <div class="section-title">
+          <span>📋 Riwayat Konsumsi Obat</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="clearHistoryManual()" style="background:var(--danger-bg); color:var(--danger); border:none; padding:6px 9px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">Bersihkan</button>
+            <button type="button" onclick="exportCSV()" style="background:var(--primary); color:white; border:none; padding:6px 10px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">Ekspor CSV</button>
+          </div>
+        </div>
+        <div id="historyList"></div>
+      </div>
+
+      <!-- TAB 6: PENGATURAN -->
+      <div id="tab-pengaturan" class="tab-pane">
+        <div class="section-title"><span>⚙️ Pengaturan Aplikasi & Alarm</span></div>
+
+        <div class="card">
+          <h4 style="font-size:13px; color:var(--primary); margin-bottom:6px;">🔔 Pengaturan Alarm Pengingat (Di Dalam Aplikasi)</h4>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h5>Nyalakan Alarm Suara & Getar HP</h5>
+              <p>Alarm otomatis berdering berulang saat jadwal tiba atau pasien terlambat.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleSound" checked onchange="saveSettings()" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h5>Jenis Nada Dering Alarm</h5>
+              <p>Pilih intensitas nada alarm pengingat.</p>
+            </div>
+            <select id="alarmToneSelect" onchange="saveSettings()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border); font-size:12px; background:var(--card); color:var(--text);">
+              <option value="urgent">Sirine Darurat (Nyaring)</option>
+              <option value="gentle">Nada Lembut Berulang</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" style="margin-top:10px; font-size:12.5px;" onclick="testAlarmRing()">
+            🔊 Nyalakan & Uji Bunyi Alarm Sekarang
+          </button>
+        </div>
+
+        <div class="card">
+          <h4 style="font-size:13px; color:var(--primary); margin-bottom:6px;">🔐 Keamanan Biometrik Pasien</h4>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h5>Login Sidik Jari / Face ID</h5>
+              <p>Masuk cepat tanpa ketik ulang email Gmail.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleBiometric" onchange="toggleBiometricSetting()" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h5>Verifikasi Biometrik Saat Minum Obat</h5>
+              <p>Wajibkan pindai sidik jari/wajah saat konfirmasi konsumsi.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleBioConfirm" onchange="saveSettings()" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <button type="button" class="btn btn-outline" style="margin-top:10px; font-size:12.5px;" onclick="registerDeviceBiometric()">
+            👆 Daftarkan Ulang Sensor Sidik Jari / Face ID HP
+          </button>
+        </div>
+
+        <div class="card">
+          <h4 style="font-size:13px; color:var(--primary); margin-bottom:6px;">📱 Tampilan & Aplikasi HP</h4>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h5>Mode Gelap (Dark Mode)</h5>
+              <p>Nyaman dilihat saat alarm berbunyi di malam hari.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleDarkMode" onchange="applyDarkMode()" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h5>Pasang ke Layar Utama HP</h5>
+              <p>Menu browser (⋮ / Share) &rarr; <strong>Tambahkan ke Layar Utama</strong>.</p>
+            </div>
+            <button type="button" onclick="showInstallGuide()" style="background:var(--primary-light); color:var(--primary-dark); border:none; padding:6px 10px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">Panduan</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-danger" style="margin-top:6px;" onclick="logoutPatient()">
+          🚪 Keluar / Ganti Akun Gmail Pasien
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="switchTab('jadwal', this)"><span class="ico">⏰</span>Jadwal</button>
+      <button class="nav-item" onclick="switchTab('tambah', this)"><span class="ico">➕</span>Obat</button>
+      <button class="nav-item" onclick="switchTab('antrian', this)"><span class="ico">🎫</span>Antrian</button>
+      <button class="nav-item" onclick="switchTab('gudang', this)"><span class="ico">💊</span>Gudang</button>
+      <button class="nav-item" onclick="switchTab('riwayat', this)"><span class="ico">📊</span>Riwayat</button>
+      <button class="nav-item" onclick="switchTab('pengaturan', this)"><span class="ico">⚙️</span>Setelan</button>
+    </nav>
+  </div>
+</div>
+
+<!-- MODAL ALARM BERDERING -->
+<div id="alarmModal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="alarm-pulse">🔔</div>
+    <h3 id="alarmHeadline" style="font-size:18px; color:var(--danger); font-weight:800;">WAKTUNYA MINUM OBAT!</h3>
+    <p id="alarmPatientLabel" style="font-size:12px; color:var(--muted); margin-top:2px;"></p>
+
+    <div style="background:var(--bg); padding:13px; border-radius:14px; margin-top:10px; border:1px solid var(--border);">
+      <div id="alarmMedName" style="font-size:17px; font-weight:800; color:var(--primary-dark);">-</div>
+      <div id="alarmMedDose" style="font-size:13px; color:var(--text); margin-top:2px;">-</div>
+      <div id="alarmSchedTime" style="font-size:12px; color:var(--muted); margin-top:4px;">Jadwal: -</div>
+    </div>
+
+    <div id="alarmLateBadge" class="late-pill">Tepat Waktu (0 menit telat)</div>
+
+    <div class="form-group" style="text-align:left; margin-bottom:8px;">
+      <label>Catatan Kondisi Pasien (Opsional)</label>
+      <input type="text" id="patientNoteInput" placeholder="Contoh: Sudah makan, kondisi stabil" />
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" id="btnConfirmMed" onclick="confirmTakeMedicine()">✅ Minum & Matikan Alarm</button>
+      <button type="button" class="btn btn-warning" onclick="snoozeFiveMinutes()">⏳ Tunda 5 Menit (Alarm Ulang)</button>
+      <button type="button" class="btn btn-danger" onclick="markAsMissed()">❌ Tidak Diminum (Catat Terlewat)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DAYS_MON_SAT = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+  let currentUser = null;
+  let appData = {
+    meds: [],
+    history: [],
+    checkups: {},
+    queueTicket: null,
+    settings: {
+      biometricEnabled: true,
+      bioConfirmMed: false,
+      soundEnabled: true,
+      alarmTone: 'urgent',
+      darkMode: false
+    }
+  };
+  let activeAlarmMed = null;
+  let snoozedAlarms = {};
+  let audioCtx = null;
+  let ringtoneInterval = null;
+
+  async function triggerHardwareBiometric(reasonText) {
+    if (window.PublicKeyCredential && navigator.credentials) {
+      try {
+        const challenge = new Uint8Array(32);
+        window.crypto.getRandomValues(challenge);
+        const userId = new Uint8Array(16);
+        window.crypto.getRandomValues(userId);
+
+        await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: "MediRutin Health App" },
+            user: {
+              id: userId,
+              name: currentUser ? currentUser.email : "pasien@medirutin.app",
+              displayName: currentUser ? currentUser.name : "Pasien MediRutin"
+            },
+            pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+            authenticatorSelection: {
+              authenticatorAttachment: "platform",
+              userVerification: "required"
+            },
+            timeout: 30000
+          }
+        });
+        return true;
+      } catch (err) {
+        return confirm(`🔐 Verifikasi Biometrik (${reasonText})\n\nSensor sidik jari perangkat tidak tersedia di mode preview lokal. Klik OK untuk menyetujui verifikasi biometrik pasien.`);
+      }
+    } else {
+      return confirm(`🔐 Verifikasi Biometrik (${reasonText})\n\nKlik OK untuk konfirmasi biometrik pasien.`);
+    }
+  }
+
+  async function authenticateBiometric() {
+    const bioProfileRaw = localStorage.getItem('medirutin_biometric_profile');
+    if (!bioProfileRaw) return alert('Belum ada akun biometrik terdaftar.');
+    const bioProfile = JSON.parse(bioProfileRaw);
+
+    const verified = await triggerHardwareBiometric(`Login Pasien: ${bioProfile.name}`);
+    if (verified) {
+      currentUser = bioProfile;
+      localStorage.setItem('medirutin_active_user', JSON.stringify(currentUser));
+      loadUserData();
+      showMainApp();
+    }
+  }
+
+  async function registerDeviceBiometric() {
+    const verified = await triggerHardwareBiometric(`Daftarkan Sidik Jari/Face ID untuk ${currentUser.name}`);
+    if (verified) {
+      appData.settings.biometricEnabled = true;
+      localStorage.setItem('medirutin_biometric_profile', JSON.stringify(currentUser));
+      saveUserData();
+      syncSettingsUI();
+      alert('✅ Sensor Biometrik berhasil didaftarkan untuk akun ' + currentUser.name);
+    }
+  }
+
+  function unlockAudioEngine() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+
+  function playSingleRingBurst(isUrgent = false) {
+    if (appData.settings && !appData.settings.soundEnabled) return;
+    unlockAudioEngine();
+    if ('vibrate' in navigator) {
+      navigator.vibrate(isUrgent ? [600, 200, 600, 200, 600] : [400, 200, 400]);
+    }
+    if (!audioCtx) return;
+
+    const now = audioCtx.currentTime;
+    const toneMode = (appData.settings && appData.settings.alarmTone) || 'urgent';
+    const freqs = (isUrgent || toneMode === 'urgent')
+      ? [987.77, 1318.51, 987.77, 1318.51]
+      : [659.25, 880, 659.25];
+
+    freqs.forEach((f, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = toneMode === 'urgent' ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(f, now + idx * 0.18);
+      gain.gain.setValueAtTime(0.32, now + idx * 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.18);
+      osc.stop(now + idx * 0.18 + 0.17);
+    });
+  }
+
+  function startLoopingAlarmSound(isUrgent = false) {
+    stopLoopingAlarmSound();
+    playSingleRingBurst(isUrgent);
+    ringtoneInterval = setInterval(() => playSingleRingBurst(isUrgent), 1600);
+  }
+
+  function stopLoopingAlarmSound() {
+    if (ringtoneInterval) { clearInterval(ringtoneInterval); ringtoneInterval = null; }
+    if ('vibrate' in navigator) navigator.vibrate(0);
+  }
+
+  function testAlarmRing() {
+    appData.settings.soundEnabled = true;
+    saveUserData();
+    syncSettingsUI();
+    unlockAudioEngine();
+    playSingleRingBurst(true);
+    alert('🔔 Alarm Pengingat telah dinyalakan! Suara & getar HP akan berbunyi otomatis saat jadwal minum obat tiba atau jika pasien terlambat.');
+  }
+
+  document.addEventListener('click', unlockAudioEngine, { once: true });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const bioProfileRaw = localStorage.getItem('medirutin_biometric_profile');
+    if (bioProfileRaw) {
+      const bp = JSON.parse(bioProfileRaw);
+      document.getElementById('biometricQuickBox').style.display = 'block';
+      document.getElementById('bioSavedUserLabel').textContent = `${bp.name} (${bp.email})`;
+    }
+
+    const savedSession = localStorage.getItem('medirutin_active_user');
+    if (savedSession) {
+      currentUser = JSON.parse(savedSession);
+      loadUserData();
+      showMainApp();
+    }
+    startRealtimeEngine();
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('inputPatientName').value.trim();
+    const email = document.getElementById('inputPatientEmail').value.trim().toLowerCase();
+    const wantBio = document.getElementById('enableBioOnRegister').checked;
+
+    currentUser = { name, email };
+    localStorage.setItem('medirutin_active_user', JSON.stringify(currentUser));
+    loadUserData();
+
+    if (wantBio) {
+      appData.settings.biometricEnabled = true;
+      localStorage.setItem('medirutin_biometric_profile', JSON.stringify(currentUser));
+      saveUserData();
+    }
+
+    showMainApp();
+  });
+
+  function loadUserData() {
+    const key = `medirutin_data_v3_${currentUser.email}`;
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      appData = JSON.parse(raw);
+      if (!appData.checkups) appData.checkups = {};
+      if (!appData.settings) {
+        appData.settings = { biometricEnabled: true, bioConfirmMed: false, soundEnabled: true, alarmTone: 'urgent', darkMode: false };
+      }
+    } else {
+      appData = {
+        meds: [],
+        history: [],
+        checkups: {},
+        queueTicket: null,
+        settings: { biometricEnabled: true, bioConfirmMed: false, soundEnabled: true, alarmTone: 'urgent', darkMode: false }
+      };
+      saveUserData();
+    }
+    applyDarkModeFromState();
+  }
+
+  function saveUserData() {
+    localStorage.setItem(`medirutin_data_v3_${currentUser.email}`, JSON.stringify(appData));
+  }
+
+  function showMainApp() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    document.getElementById('displayPatientName').textContent = currentUser.name;
+    document.getElementById('displayPatientEmail').textContent = currentUser.email;
+    document.getElementById('qPatientName').value = currentUser.name;
+    document.getElementById('qDate').value = new Date().toISOString().split('T')[0];
+    syncSettingsUI();
+    renderAll();
+  }
+
+  function logoutPatient() {
+    stopLoopingAlarmSound();
+    localStorage.removeItem('medirutin_active_user');
+    location.reload();
+  }
+
+  function toggleCheckupForm() {
+    const f = document.getElementById('checkupForm');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  }
+
+  document.getElementById('checkupForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const day = document.getElementById('chkDay').value;
+    appData.checkups[day] = {
+      service: document.getElementById('chkService').value.trim(),
+      startTime: document.getElementById('chkStartTime').value,
+      endTime: document.getElementById('chkEndTime').value,
+      doctor: document.getElementById('chkDoctor').value.trim(),
+      attended: false
+    };
+    saveUserData();
+    e.target.reset();
+    document.getElementById('chkStartTime').value = '08:00';
+    document.getElementById('chkEndTime').value = '10:30';
+    document.getElementById('checkupForm').style.display = 'none';
+    renderAll();
+  });
+
+  function toggleCheckupAttendance(day) {
+    if (!appData.checkups[day]) return;
+    appData.checkups[day].attended = !appData.checkups[day].attended;
+    saveUserData();
+    renderAll();
+  }
+
+  function deleteCheckupDay(day) {
+    delete appData.checkups[day];
+    saveUserData();
+    renderAll();
+  }
+
+  document.getElementById('queueForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const randomNum = Math.floor(10 + Math.random() * 89);
+    const prefix = document.getElementById('qPharmacy').value.includes('Kronis') ? 'KRN' : 'FRM';
+    const slotText = document.getElementById('qSlot').value;
+    const estCall = slotText.split(' - ')[0];
+
+    appData.queueTicket = {
+      ticketNo: `${prefix}-0${randomNum}`,
+      patientName: currentUser.name,
+      pharmacy: document.getElementById('qPharmacy').value,
+      date: document.getElementById('qDate').value,
+      slot: slotText,
+      estCallTime: `${estCall} WIB`,
+      medsNote: document.getElementById('qMedsNote').value.trim(),
+      status: 'Menunggu Panggilan Loket',
+      createdAt: new Date().toTimeString().slice(0, 5)
+    };
+    saveUserData();
+    e.target.reset();
+    document.getElementById('qPatientName').value = currentUser.name;
+    document.getElementById('qDate').value = new Date().toISOString().split('T')[0];
+    renderAll();
+  });
+
+  function completeQueueTicket() {
+    if (!appData.queueTicket) return;
+    appData.queueTicket.status = 'Obat Sudah Diambil';
+    saveUserData();
+    renderAll();
+  }
+
+  function cancelQueueTicket() {
+    appData.queueTicket = null;
+    saveUserData();
+    renderAll();
+  }
+
+  function syncSettingsUI() {
+    if (!appData.settings) return;
+    document.getElementById('toggleBiometric').checked = !!appData.settings.biometricEnabled;
+    document.getElementById('toggleBioConfirm').checked = !!appData.settings.bioConfirmMed;
+    document.getElementById('toggleSound').checked = appData.settings.soundEnabled !== false;
+    document.getElementById('alarmToneSelect').value = appData.settings.alarmTone || 'urgent';
+    document.getElementById('toggleDarkMode').checked = !!appData.settings.darkMode;
+    document.getElementById('audioStatusLabel').textContent = appData.settings.soundEnabled !== false
+      ? '🔔 Alarm Pengingat: Aktif'
+      : '🔕 Alarm Pengingat: Nonaktif';
+    document.getElementById('bioHeaderBadge').textContent = appData.settings.biometricEnabled
+      ? '🔐 Biometrik Aktif'
+      : '🛡️ Akun Pasien Terverifikasi';
+  }
+
+  function toggleBiometricSetting() {
+    const isChecked = document.getElementById('toggleBiometric').checked;
+    appData.settings.biometricEnabled = isChecked;
+    if (isChecked) {
+      localStorage.setItem('medirutin_biometric_profile', JSON.stringify(currentUser));
+    } else {
+      localStorage.removeItem('medirutin_biometric_profile');
+    }
+    saveUserData();
+    syncSettingsUI();
+  }
+
+  function saveSettings() {
+    appData.settings.bioConfirmMed = document.getElementById('toggleBioConfirm').checked;
+    appData.settings.soundEnabled = document.getElementById('toggleSound').checked;
+    appData.settings.alarmTone = document.getElementById('alarmToneSelect').value;
+    saveUserData();
+    syncSettingsUI();
+  }
+
+  function applyDarkMode() {
+    appData.settings.darkMode = document.getElementById('toggleDarkMode').checked;
+    saveUserData();
+    applyDarkModeFromState();
+  }
+
+  function applyDarkModeFromState() {
+    if (appData.settings && appData.settings.darkMode) {
+      document.body.classList.add('dark-mode');
+    } else {
+      document.body.classList.remove('dark-mode');
+    }
+  }
+
+  function showInstallGuide() {
+    alert('📱 Cara Pasang MediRutin di HP:\n\n1. Android (Chrome): Ketuk ikon titik tiga (⋮) di pojok kanan atas lalu pilih "Tambahkan ke Layar Utama" / "Instal Aplikasi".\n2. iPhone (Safari): Ketuk ikon Bagikan (kotak panah atas) di bawah lalu pilih "Tambahkan ke Layar Utama".');
+  }
+
+  function requestNotifPermission() {
+    unlockAudioEngine();
+    if ('Notification' in window) {
+      Notification.requestPermission().then(perm => {
+        alert(perm === 'granted'
+          ? 'Notifikasi HP berhasil diaktifkan!'
+          : 'Izin notifikasi popup diblokir browser, namun alarm suara di aplikasi tetap berjalan otomatis.');
+      });
+    }
+  }
+
+  function getScheduleDateToday(schedHHMM, nowObj) {
+    const [sh, sm] = schedHHMM.split(':').map(Number);
+    const d = new Date(nowObj);
+    d.setHours(sh, sm, 0, 0);
+    return d;
+  }
+
+  function calculateDelayInfo(schedHHMM, nowObj) {
+    const schedDate = getScheduleDateToday(schedHHMM, nowObj);
+    const diffMs = nowObj - schedDate;
+    const diffMins = Math.floor(diffMs / 60000);
+
+    if (diffMins <= 0) return { isLate: false, mins: 0, label: 'Tepat Waktu (0 menit telat)' };
+    const hours = Math.floor(diffMins / 60);
+    const remMins = diffMins % 60;
+    const text = hours > 0 ? `TERLAMBAT ${hours} JAM ${remMins} MENIT` : `TERLAMBAT ${diffMins} MENIT`;
+    return { isLate: true, mins: diffMins, label: text };
+  }
+
+  function startRealtimeEngine() {
+    setInterval(() => {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      const todayStr = now.toISOString().split('T')[0];
+
+      const clockEl = document.getElementById('liveClock');
+      if (clockEl) {
+        clockEl.textContent = `${hh}:${mm}:${ss}`;
+        document.getElementById('liveDate').textContent = now.toLocaleDateString('id-ID', {
+          weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+        });
+      }
+
+      if (!currentUser) return;
+
+      if (activeAlarmMed) {
+        updateLateIndicator(activeAlarmMed, now);
+        return;
+      }
+
+      for (const med of appData.meds) {
+        const alreadyLoggedToday = appData.history.some(
+          h => h.medId === med.id && h.date === todayStr
+        );
+        if (alreadyLoggedToday) continue;
+
+        if (snoozedAlarms[med.id]) {
+          if (Date.now() >= snoozedAlarms[med.id]) {
+            delete snoozedAlarms[med.id];
+            triggerPersistentAlarm(med, now);
+            break;
+          }
+          continue;
+        }
+
+        const schedDate = getScheduleDateToday(med.time, now);
+        if (now >= schedDate) {
+          triggerPersistentAlarm(med, now);
+          break;
+        }
+      }
+    }, 1000);
+  }
+
+  function updateLateIndicator(med, nowObj) {
+    const delay = calculateDelayInfo(med.time, nowObj);
+    const badge = document.getElementById('alarmLateBadge');
+    const headline = document.getElementById('alarmHeadline');
+    badge.textContent = delay.label;
+
+    if (delay.isLate) {
+      headline.textContent = '🚨 ANDA TERLAMBAT MINUM OBAT!';
+      badge.style.background = 'var(--danger)';
+      badge.style.color = '#ffffff';
+    } else {
+      headline.textContent = '🔔 WAKTUNYA MINUM OBAT RUTIN!';
+      badge.style.background = 'var(--success-bg)';
+      badge.style.color = 'var(--success)';
+    }
+  }
+
+  function triggerPersistentAlarm(med, nowObj) {
+    activeAlarmMed = med;
+    const delay = calculateDelayInfo(med.time, nowObj);
+    startLoopingAlarmSound(delay.isLate);
+
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(
+        delay.isLate ? `🚨 TELAT MINUM OBAT: ${med.name}` : `⏰ Waktunya Minum Obat: ${med.name}`,
+        { body: `${delay.label} • Pasien: ${currentUser.name} (${med.dose})`, requireInteraction: true }
+      );
+    }
+
+    document.getElementById('alarmPatientLabel').textContent = `Pasien: ${currentUser.name} (${currentUser.email})`;
+    document.getElementById('alarmMedName').textContent = med.name;
+    document.getElementById('alarmMedDose').textContent = med.dose;
+    document.getElementById('alarmSchedTime').textContent = `Jadwal Seharusnya: ${med.time} WIB`;
+    document.getElementById('patientNoteInput').value = '';
+    document.getElementById('btnConfirmMed').textContent = (appData.settings && appData.settings.bioConfirmMed)
+      ? '👆 Verifikasi Biometrik & Minum'
+      : '✅ Minum & Matikan Alarm';
+    updateLateIndicator(med, nowObj);
+    document.getElementById('alarmModal').style.display = 'flex';
+  }
+
+  async function confirmTakeMedicine() {
+    if (!activeAlarmMed) return;
+
+    if (appData.settings && appData.settings.bioConfirmMed) {
+      const ok = await triggerHardwareBiometric(`Konfirmasi Minum ${activeAlarmMed.name}`);
+      if (!ok) return;
+    }
+
+    stopLoopingAlarmSound();
+    const now = new Date();
+    const delay = calculateDelayInfo(activeAlarmMed.time, now);
+    const note = document.getElementById('patientNoteInput').value.trim() || '-';
+
+    const targetMed = appData.meds.find(m => m.id === activeAlarmMed.id);
+    if (targetMed && targetMed.stock > 0) targetMed.stock -= 1;
+
+    appData.history.unshift({
+      id: 'hist-' + Date.now(),
+      medId: activeAlarmMed.id,
+      patientName: currentUser.name,
+      medName: activeAlarmMed.name,
+      schedTime: activeAlarmMed.time,
+      actualTime: now.toTimeString().slice(0, 5),
+      date: now.toISOString().split('T')[0],
+      status: 'Diminum',
+      delayLabel: delay.label,
+      note
+    });
+
+    closeAlarmModal();
+    saveUserData();
+    renderAll();
+  }
+
+  function snoozeFiveMinutes() {
+    if (!activeAlarmMed) return;
+    stopLoopingAlarmSound();
+    snoozedAlarms[activeAlarmMed.id] = Date.now() + 5 * 60 * 1000;
+    closeAlarmModal();
+    renderAll();
+  }
+
+  function markAsMissed() {
+    if (!activeAlarmMed) return;
+    stopLoopingAlarmSound();
+
+    const now = new Date();
+    const delay = calculateDelayInfo(activeAlarmMed.time, now);
+    const note = document.getElementById('patientNoteInput').value.trim() || 'Dilewati / Tidak diminum pasien';
+
+    appData.history.unshift({
+      id: 'hist-' + Date.now(),
+      medId: activeAlarmMed.id,
+      patientName: currentUser.name,
+      medName: activeAlarmMed.name,
+      schedTime: activeAlarmMed.time,
+      actualTime: now.toTimeString().slice(0, 5),
+      date: now.toISOString().split('T')[0],
+      status: 'Tidak Diminum',
+      delayLabel: delay.label,
+      note
+    });
+
+    closeAlarmModal();
+    saveUserData();
+    renderAll();
+  }
+
+  function closeAlarmModal() {
+    stopLoopingAlarmSound();
+    activeAlarmMed = null;
+    document.getElementById('alarmModal').style.display = 'none';
+  }
+
+  document.getElementById('addMedForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    unlockAudioEngine();
+    const newMed = {
+      id: 'med-' + Date.now(),
+      name: document.getElementById('medName').value.trim(),
+      dose: document.getElementById('medDose').value.trim(),
+      category: document.getElementById('medCategory').value,
+      time: document.getElementById('medTime').value,
+      stock: parseInt(document.getElementById('medStock').value, 10),
+      minRefill: parseInt(document.getElementById('medMinRefill').value, 10)
+    };
+    appData.meds.push(newMed);
+    saveUserData();
+    e.target.reset();
+    renderAll();
+    switchTab('jadwal', document.querySelectorAll('.nav-item')[0]);
+  });
+
+  function refillMedicine(medId) {
+    const med = appData.meds.find(m => m.id === medId);
+    if (!med) return;
+    if (med.stock > med.minRefill) {
+      alert(`Refill ditolak: Stok saat ini (${med.stock}) masih di atas batas minimal (${med.minRefill}).`);
+      return;
+    }
+    const inputQty = prompt(`Masukkan jumlah refill untuk ${med.name} (Syarat kuantitas: 10 - 30 unit):`, '15');
+    const qty = parseInt(inputQty, 10);
+    if (isNaN(qty) || qty < 10 || qty > 30) {
+      alert('Gagal Refill: Kuantitas refill wajib antara 10 hingga 30 unit.');
+      return;
+    }
+    med.stock += qty;
+    saveUserData();
+    renderAll();
+  }
+
+  function clearHistoryManual() {
+    if (appData.history.length === 0) return;
+    if (confirm('Bersihkan seluruh catatan riwayat konsumsi obat pada akun ini?')) {
+      appData.history = [];
+      saveUserData();
+      renderAll();
+    }
+  }
+
+  function renderAll() {
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+
+    const lowMeds = appData.meds.filter(m => m.stock <= m.minRefill);
+    const banner = document.getElementById('refillBanner');
+    if (lowMeds.length > 0) {
+      banner.style.display = 'block';
+      document.getElementById('refillBannerText').textContent =
+        lowMeds.map(m => `${m.name} (sisa ${m.stock} unit)`).join(', ') + ' — segera lakukan refill.';
+    } else {
+      banner.style.display = 'none';
+    }
+
+    const schedList = document.getElementById('todayScheduleList');
+    schedList.innerHTML = '';
+    let takenCount = 0, missedCount = 0, pendingCount = 0;
+    let overdueList = [];
+
+    if (appData.meds.length === 0) {
+      schedList.innerHTML = `
+        <div class="card" style="text-align:center; padding:22px 14px;">
+          <div style="font-size:28px; margin-bottom:6px;">💊</div>
+          <h4 style="font-size:14px; color:var(--text);">Belum Ada Jadwal Obat Rutin</h4>
+          <p style="font-size:12px; color:var(--muted); margin:4px 0 12px;">Silakan tambahkan obat rutin pasien untuk mengaktifkan pengingat otomatis.</p>
+          <button type="button" class="btn btn-primary" style="width:auto; padding:8px 16px; font-size:12px;" onclick="switchTab('tambah', document.querySelectorAll('.nav-item')[1])">+ Tambah Obat Pertama</button>
+        </div>
+      `;
+    } else {
+      appData.meds.sort((a, b) => a.time.localeCompare(b.time)).forEach(med => {
+        const logToday = appData.history.find(h => h.medId === med.id && h.date === todayStr);
+        const delay = calculateDelayInfo(med.time, now);
+        let badgeHtml = '';
+        let isOverdueItem = false;
+
+        if (logToday) {
+          if (logToday.status === 'Diminum') {
+            takenCount++;
+            badgeHtml = `<span class="badge badge-success">Diminum (${logToday.delayLabel})</span>`;
+          } else {
+            missedCount++;
+            badgeHtml = `<span class="badge badge-danger">Tidak Diminum</span>`;
+          }
+        } else {
+          pendingCount++;
+          if (snoozedAlarms[med.id]) {
+            badgeHtml = `<span class="badge badge-warning">Ditunda 5 Menit</span>`;
+          } else if (delay.isLate) {
+            isOverdueItem = true;
+            overdueList.push(`${med.name} (${delay.label})`);
+            badgeHtml = `<span class="badge badge-danger">${delay.label}</span>`;
+          } else {
+            badgeHtml = `<span class="badge badge-neutral">Menunggu Jadwal</span>`;
+          }
+        }
+
+        schedList.innerHTML += `
+          <div class="med-item ${isOverdueItem ? 'overdue' : ''}">
+            <div class="med-time">${med.time}</div>
+            <div class="med-info">
+              <h4>${med.name}</h4>
+              <p>${med.dose} • Stok: <strong>${med.stock}</strong></p>
+              <div style="margin-top:5px;">${badgeHtml}</div>
+            </div>
+            ${!logToday ? `<button onclick='triggerPersistentAlarm(${JSON.stringify(med)}, new Date())' style="background:${isOverdueItem ? 'var(--danger)' : 'var(--primary-light)'}; color:${isOverdueItem ? 'white' : 'var(--primary-dark)'}; border:none; padding:8px 10px; border-radius:9px; font-size:11px; font-weight:700; cursor:pointer;">${isOverdueItem ? 'Minum Skrg!' : 'Konfirmasi'}</button>` : ''}
+          </div>
+        `;
+      });
+    }
+
+    const overdueBanner = document.getElementById('overdueBanner');
+    if (overdueList.length > 0) {
+      overdueBanner.style.display = 'block';
+      document.getElementById('overdueBannerText').textContent = overdueList.join(' • ');
+    } else {
+      overdueBanner.style.display = 'none';
+    }
+
+    document.getElementById('statTaken').textContent = takenCount;
+    document.getElementById('statMissed').textContent = missedCount;
+    document.getElementById('statPending').textContent = pendingCount;
+
+    const tbody = document.getElementById('checkupTableBody');
+    tbody.innerHTML = '';
+    DAYS_MON_SAT.forEach(day => {
+      const item = appData.checkups[day];
+      if (!item) {
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${day}</strong></td>
+            <td colspan="2" style="color:var(--muted); font-style:italic;">Tidak ada jadwal kontrol</td>
+            <td><span class="badge badge-neutral">Kosong</span></td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${day}</strong></td>
+            <td>
+              <div style="font-weight:700;">${item.service}</div>
+              <div style="font-size:10.5px; color:var(--muted);">${item.doctor}</div>
+            </td>
+            <td style="white-space:nowrap;">
+              <div><strong>${item.startTime}</strong> – ${item.endTime}</div>
+              <div style="font-size:10px; color:var(--muted);">Hadir – Selesai</div>
+            </td>
+            <td>
+              <button type="button" onclick="toggleCheckupAttendance('${day}')"
+                class="badge ${item.attended ? 'badge-success' : 'badge-warning'}"
+                style="border:none; cursor:pointer;">
+                ${item.attended ? '✓ Hadir' : 'Terjadwal'}
+              </button>
+              <button type="button" onclick="deleteCheckupDay('${day}')" title="Hapus"
+                style="background:none; border:none; color:var(--danger); font-size:11px; margin-left:4px; cursor:pointer;">✕</button>
+            </td>
+          </tr>
+        `;
+      }
+    });
+
+    const qBox = document.getElementById('activeQueueCard');
+    if (appData.queueTicket) {
+      const q = appData.queueTicket;
+      const isDone = q.status === 'Obat Sudah Diambil';
+      qBox.innerHTML = `
+        <div class="queue-ticket" style="${isDone ? 'background:linear-gradient(135deg,#16a34a,#15803d);' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11px; opacity:0.9;">NOMOR ANTRIAN FARMASI</span>
+            <span style="background:rgba(255,255,255,0.22); padding:3px 9px; border-radius:20px; font-size:10.5px; font-weight:700;">${q.status}</span>
+          </div>
+          <div class="queue-number">${q.ticketNo}</div>
+          <div style="font-size:13px; font-weight:700;">${q.patientName}</div>
+          <div style="font-size:11.5px; opacity:0.92;">${q.pharmacy}</div>
+          <div class="queue-meta">
+            <div><span style="opacity:0.8;">Tanggal & Sesi:</span><br><strong>${q.date} (${q.slot})</strong></div>
+            <div><span style="opacity:0.8;">Estimasi Panggil:</span><br><strong>${q.estCallTime}</strong></div>
+            <div style="grid-column:span 2;"><span style="opacity:0.8;">Catatan Resep:</span> <strong>${q.medsNote}</strong></div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            ${!isDone ? `<button type="button" onclick="completeQueueTicket()" style="flex:1; background:white; color:#0f766e; border:none; padding:8px; border-radius:9px; font-weight:700; font-size:12px; cursor:pointer;">✅ Konfirmasi Obat Diambil</button>` : ''}
+            <button type="button" onclick="cancelQueueTicket()" style="background:rgba(0,0,0,0.25); color:white; border:none; padding:8px 12px; border-radius:9px; font-weight:700; font-size:12px; cursor:pointer;">Hapus Tiket</button>
+          </div>
+        </div>
+      `;
+    } else {
+      qBox.innerHTML = '';
+    }
+
+    const whList = document.getElementById('warehouseList');
+    whList.innerHTML = appData.meds.length === 0
+      ? '<div class="card" style="text-align:center; color:var(--muted); font-size:12.5px;">Belum ada stok obat rutin di gudang.</div>'
+      : '';
+    appData.meds.forEach(med => {
+      const canRefill = med.stock <= med.minRefill;
+      whList.innerHTML += `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <span class="badge badge-neutral">${med.category}</span>
+              <h4 style="margin-top:6px; font-size:15px;">${med.name}</h4>
+              <p style="font-size:12px; color:var(--muted);">Sisa Stok: <strong>${med.stock} unit</strong> (Syarat Refill: &le; ${med.minRefill} unit)</p>
+            </div>
+            <button class="btn btn-primary" style="width:auto; padding:8px 12px; font-size:12px;"
+              ${canRefill ? '' : 'disabled'} onclick="refillMedicine('${med.id}')">
+              ${canRefill ? '🔄 Refill Stok' : 'Stok Aman'}
+            </button>
+          </div>
+        </div>
+      `;
+    });
+
+    const histList = document.getElementById('historyList');
+    histList.innerHTML = appData.history.length === 0
+      ? `<div class="card" style="text-align:center; padding:26px 16px;">
+           <div style="font-size:30px; margin-bottom:6px;">✨</div>
+           <h4 style="font-size:14px; color:var(--text);">Riwayat Konsumsi Masih Bersih</h4>
+           <p style="font-size:12px; color:var(--muted); margin-top:4px;">Belum ada riwayat minum obat tercatat untuk akun <strong>${currentUser.name}</strong>.</p>
+         </div>`
+      : '';
+    appData.history.forEach(item => {
+      const isTaken = item.status === 'Diminum';
+      histList.innerHTML += `
+        <div class="med-item">
+          <div class="med-info" style="padding-left:0;">
+            <h4>${item.medName} <span style="font-weight:400; font-size:11px; color:var(--muted);">(${item.date})</span></h4>
+            <p>Pasien: ${item.patientName} • Jadwal ${item.schedTime} → Aktual ${item.actualTime}</p>
+            <p style="margin-top:3px;">Keterangan: <strong>${item.delayLabel}</strong> • Catatan: ${item.note}</p>
+          </div>
+          <span class="badge ${isTaken ? 'badge-success' : 'badge-danger'}">${item.status}</span>
+        </div>
+      `;
+    });
+  }
+
+  function switchTab(tabName, btnEl) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.getElementById(`tab-${tabName}`).classList.add('active');
+    if (btnEl) btnEl.classList.add('active');
+  }
+
+  function exportCSV() {
+    if (appData.history.length === 0) return alert('Riwayat masih bersih, belum ada data untuk diekspor.');
+    const rows = [
+      ['Nama Pasien', 'Email Gmail', 'Tanggal', 'Nama Obat', 'Jam Jadwal', 'Jam Aktual', 'Status', 'Keterlambatan', 'Catatan']
+    ];
+    appData.history.forEach(h => {
+      rows.push([h.patientName, currentUser.email, h.date, h.medName, h.schedTime, h.actualTime, h.status, h.delayLabel, h.note]);
+    });
+    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
+    const link = document.createElement('a');
+    link.setAttribute('href', encodeURI(csvContent));
+    link.setAttribute('download', `Riwayat_Obat_${currentUser.name.replace(/\s+/g, '_')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+</script>
+</body>
+</html>
